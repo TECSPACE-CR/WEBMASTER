@@ -45,11 +45,10 @@ for m in (0.0, 0.5, 1.0, 1.5, 2.0, 2.4):
     u = bu0 + (bu1 - bu0) * m / MMAX
     B.polyline([(u, bv0), (u, bv0 - 0.9)], lw=0.05)
     B.text(f"{m:.1f}", u, bv0 - 2.4, size=1.6)
-B.text("Número de Mach", (bu0 + bu1) / 2, bv1 + 2.1, size=1.9)
+B.text("Número de Mach", (bu0 + bu1) / 2, bv1 + 2.1, size=1.8)
 
-# ------------------------------------------------------- logos, nota
+# ------------------------------------------------------- logos
 B.logos()
-B.nota("modelo isentrópico cuasi-1D, γ = 1.4 (aire)   ·   no es CFD")
 
 B.escena()
 B.render(OUT, SAMPLES)

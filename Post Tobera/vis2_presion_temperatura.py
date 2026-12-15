@@ -30,14 +30,14 @@ B.malla_color(uv, caras, [F.color(MAPA_T, (v - TMIN) / (TMAX - TMIN)) for v in v
 # eje de simetría y etiquetas dentro del canal
 B.punteada([(0.4, 0.0), (B.L - 0.4, 0.0)], y=B.Y_LINEAS, lw=0.05, paso=1.0)
 oscuro = B.emisivo("Oscuro", (0.012, 0.008, 0.016), 1.0)
-B.text("p / p0", 4.5, 11.0, size=2.0, y=B.Y_SONICA, align='LEFT', mat=oscuro)
-B.text("T / T0", 4.5, -11.0, size=2.0, y=B.Y_SONICA, align='LEFT')
-B.text("0.973", 11.5, 11.0, size=1.7, y=B.Y_SONICA, align='LEFT', mat=oscuro)
-B.text("0.992", 11.5, -11.0, size=1.7, y=B.Y_SONICA, align='LEFT')
-B.text("0.068", B.L - 6.0, 7.5, size=1.7, y=B.Y_SONICA)
-B.text("0.465", B.L - 6.0, -7.5, size=1.7, y=B.Y_SONICA)
+B.text("p / p0", 4.5, 11.0, size=1.8, y=B.Y_SONICA, align='LEFT', mat=oscuro)
+B.text("T / T0", 4.5, -11.0, size=1.8, y=B.Y_SONICA, align='LEFT')
+B.text("0.973", 11.5, 11.0, size=1.6, y=B.Y_SONICA, align='LEFT', mat=oscuro)
+B.text("0.992", 11.5, -11.0, size=1.6, y=B.Y_SONICA, align='LEFT')
+B.text("0.068", B.L - 6.0, 7.5, size=1.6, y=B.Y_SONICA)
+B.text("0.465", B.L - 6.0, -7.5, size=1.6, y=B.Y_SONICA)
 B.polyline([(zt, -1.6), (zt, 1.6)], y=B.Y_SONICA, lw=0.07)
-B.text("garganta", zt - 2.4, 4.6, size=1.5, y=B.Y_SONICA)
+B.text("garganta", zt - 2.4, 4.6, size=1.6, y=B.Y_SONICA)
 
 # ------------------------------------------------------- dos barras de color
 def barra_doble(u0, u1, mapa, vmin, vmax, ticks, titulo):
@@ -48,14 +48,13 @@ def barra_doble(u0, u1, mapa, vmin, vmax, ticks, titulo):
     for t in ticks:
         u = u0 + (u1 - u0) * (t - vmin) / (vmax - vmin)
         B.polyline([(u, v0), (u, v0 - 0.9)], lw=0.05)
-        B.text(f"{t:g}", u, v0 - 2.4, size=1.5)
+        B.text(f"{t:g}", u, v0 - 2.4, size=1.6)
     B.text(titulo, (u0 + u1) / 2, v1 + 2.1, size=1.8)
 
 barra_doble(1.0, B.L / 2 - 2.0, MAPA_P, PMIN, PMAX, [0, 0.25, 0.5, 0.75, 1.0], "p / p0")
 barra_doble(B.L / 2 + 2.0, B.L - 1.0, MAPA_T, TMIN, TMAX, [0.4, 0.6, 0.8, 1.0], "T / T0")
 
 B.logos()
-B.nota("modelo isentrópico cuasi-1D, γ = 1.4 (aire)   ·   no es CFD")
 
 B.escena()
 B.render(OUT, SAMPLES)
