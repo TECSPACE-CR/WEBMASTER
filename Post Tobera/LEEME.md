@@ -5,26 +5,36 @@ elevación 13°, azimut −6°), mismas luces, mismos materiales, mismo AgX, mis
 
 ## Instalación
 
-Copia estos archivos **dentro de la carpeta `escena/` del kit**, junto a `dims.json`,
-`media_tobera.ply`, `perfil_campana_Rao_mm.csv` y los dos logos:
+Copia los scripts de visualización junto a la carpeta `kit_tobera/escena/`, que contiene
+`dims.json`, `media_tobera.ply`, `perfil_campana_Rao_mm.csv` y los dos logos:
 
 ```
-escena/
-  escena_base.py                  <- la escena de referencia, ahora como funciones
-  tobera_flujo.py                 <- física cuasi-1D + geometría del campo
+Post Tobera/
+  escena_base.py
+  tobera_flujo.py
   vis1_mach.py
   vis2_presion_temperatura.py
   vis3_graficas.py
+  kit_tobera/
+    escena/
+      dims.json
+      media_tobera.ply
+      perfil_campana_Rao_mm.csv
+      logo_tecspace.png
+      logo_aess.png
 ```
 
-Luego, con `pip install bpy` (Python 3.13):
+Luego, con Python 3.13:
 
-```bash
-cd escena
-python escena_base.py 256 ref.png                 # reproduce la referencia original
-python vis1_mach.py 256 vis1_mach.png
-python vis2_presion_temperatura.py 256 vis2_p_T.png
-python vis3_graficas.py 256 vis3_graficas.png
+```powershell
+Set-Location "Post Tobera"
+py -3.13 -m venv .venv313
+$python = ".\.venv313\Scripts\python.exe"
+& $python -m pip install bpy numpy pillow
+& $python escena_base.py 256 "$PWD\ref.png"                 # reproduce la referencia original
+& $python vis1_mach.py 256 "$PWD\vis1_mach.png"
+& $python vis2_presion_temperatura.py 256 "$PWD\vis2_p_T.png"
+& $python vis3_graficas.py 256 "$PWD\vis3_graficas.png"
 ```
 
 Cada script corre `tobera_flujo.verificar()` antes de construir nada y aborta si la
@@ -57,8 +67,8 @@ garganta no da M = 1 o la salida no da M = 2.40 y p/p0 = 0.0684.
    y las directrices de las cotas inferiores llegan a −28.3: quedan 7 mm, insuficientes para
    tres curvas. Poner el panel abajo exige bajar el piso, y eso mueve la sombra y rompe la
    serie. Arriba hay 15 mm libres entre la pieza y los logos.
-2. **Cotas reducidas** (Ø garganta, Ø salida, θn, θe) en las tres, como permite tu punto 5.
-   El juego completo está en `B.cotas_completas()` si lo prefieres.
+2. **Sin cotas geométricas** en las visualizaciones de Mach, presión/temperatura y gráficas;
+   se conservan las etiquetas de flujo y los ejes de las gráficas.
 3. **El campo es constante en cada sección**, porque eso es exactamente lo que dice el
    modelo cuasi-1D. Las bandas verticales son el modelo, no un artefacto. Las líneas de
    corriente sí son consistentes con él: con ρu uniforme, ψ ∝ (r/R)², así que cada línea es

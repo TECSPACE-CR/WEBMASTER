@@ -9,7 +9,8 @@ import bpy, math, sys, json, os
 from mathutils import Vector, Matrix, Euler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, "dims.json")))
+ASSET_DIR = os.path.join(HERE, "kit_tobera", "escena")
+D = json.load(open(os.path.join(ASSET_DIR, "dims.json")))
 L, zt, rt, rch, re, rboe, w = D["L"], D["zt"], D["rt"], D["rch"], D["re"], D["rbo_e"], D["w"]
 top = rch + w
 ROT_Z = math.radians(16)
@@ -42,7 +43,7 @@ def iniciar():
     rig = new_empty("Rig"); rig.scale = (0.01,) * 3; rig.rotation_euler = (0, 0, ROT_Z)
     off = new_empty("Off", rig); off.location = (-(L / 2 + 2), 0, -9)
 
-    bpy.ops.wm.ply_import(filepath=os.path.join(HERE, "media_tobera.ply"))
+    bpy.ops.wm.ply_import(filepath=os.path.join(ASSET_DIR, "media_tobera.ply"))
     ob = bpy.context.selected_objects[0]; ob.parent = off
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
@@ -231,7 +232,7 @@ def logos(vb=None):
     LOGO_H_T, LOGO_H_A, GAPL = 5.0, 14.0, 3.4
     vb = top + 18.5 if vb is None else vb
     from PIL import Image as _I
-    pa = os.path.join(HERE, "logo_aess.png"); pt = os.path.join(HERE, "logo_tecspace.png")
+    pa = os.path.join(ASSET_DIR, "logo_aess.png"); pt = os.path.join(ASSET_DIR, "logo_tecspace.png")
     wa = LOGO_H_A * _I.open(pa).size[0] / _I.open(pa).size[1]
     wt = LOGO_H_T * _I.open(pt).size[0] / _I.open(pt).size[1]
     total = wt + 2 * GAPL + wa; u_start = L / 2 - total / 2
@@ -264,8 +265,8 @@ def malla_color(uv, caras, cols, y, fuerza=2.2, nombre="Campo", glow=False):
     return o
 
 
-def nota(txt, u=None, v=None, size=1.5):
-    """Nota pequeña del modelo usado, abajo a la izquierda."""
+def nota(txt, u=None, v=None, size=2.5):
+    """Nota del modelo usado, abajo a la izquierda."""
     text(txt, -6 if u is None else u, -top - 13 if v is None else v, size=size, align='LEFT')
 
 

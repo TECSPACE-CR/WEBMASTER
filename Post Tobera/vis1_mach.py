@@ -47,8 +47,7 @@ for m in (0.0, 0.5, 1.0, 1.5, 2.0, 2.4):
     B.text(f"{m:.1f}", u, bv0 - 2.4, size=1.6)
 B.text("Número de Mach", (bu0 + bu1) / 2, bv1 + 2.1, size=1.9)
 
-# ------------------------------------------------------- cotas, logos, nota
-B.cotas_simples()
+# ------------------------------------------------------- logos, nota
 B.logos()
 B.nota("modelo isentrópico cuasi-1D, γ = 1.4 (aire)   ·   no es CFD")
 

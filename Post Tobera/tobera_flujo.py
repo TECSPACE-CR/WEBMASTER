@@ -11,6 +11,7 @@ import os, math
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ASSET_DIR = os.path.join(HERE, "kit_tobera", "escena")
 G = 1.4  # gamma, aire
 
 # ---------------------------------------------------------------- relaciones
@@ -51,7 +52,7 @@ def velocidad(M, T0=300.0, g=G, R=287.05):
 # ---------------------------------------------------------------- perfil
 def perfil(csv=None):
     """Contorno interior exacto: z [mm], radio [mm]."""
-    csv = csv or os.path.join(HERE, "perfil_campana_Rao_mm.csv")
+    csv = csv or os.path.join(ASSET_DIR, "perfil_campana_Rao_mm.csv")
     d = np.loadtxt(csv, delimiter=",", skiprows=1)
     return d[:, 0].copy(), d[:, 1].copy()
 

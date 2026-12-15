@@ -54,7 +54,6 @@ def barra_doble(u0, u1, mapa, vmin, vmax, ticks, titulo):
 barra_doble(1.0, B.L / 2 - 2.0, MAPA_P, PMIN, PMAX, [0, 0.25, 0.5, 0.75, 1.0], "p / p0")
 barra_doble(B.L / 2 + 2.0, B.L - 1.0, MAPA_T, TMIN, TMAX, [0.4, 0.6, 0.8, 1.0], "T / T0")
 
-B.cotas_simples()
 B.logos()
 B.nota("modelo isentrópico cuasi-1D, γ = 1.4 (aire)   ·   no es CFD")
 

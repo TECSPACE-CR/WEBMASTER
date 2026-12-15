@@ -49,7 +49,6 @@ B.text("M = 2.40", U1 + 1.6, V1 - 2.2, size=1.4, align='LEFT')
 B.text("0.068", U1 + 1.6, V0 + (V1 - V0) * p[-1] - 1.9, size=1.4, align='LEFT', mat=ambar)
 B.text("0.465", U1 + 1.6, V0 + (V1 - V0) * T[-1] - 1.9, size=1.4, align='LEFT', mat=cian)
 
-B.cotas_simples()
 B.logos()
 B.nota("modelo isentrópico cuasi-1D, γ = 1.4 (aire)   ·   ue = 568 m/s con T0 = 300 K")
 
