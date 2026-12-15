@@ -92,7 +92,7 @@ def values_for_field(mesh, field):
     return cell_values(mesh, "T")
 
 
-def render(vtk_dir, output, field, fps, max_frames):
+def render(vtk_dir, output, field, fps, max_frames, cmap="magma"):
     frames = read_frames(vtk_dir, max_frames)
     first_mesh = meshio.read(frames[0][1])
     polygons = projected_cells(first_mesh)
@@ -136,7 +136,7 @@ def render(vtk_dir, output, field, fps, max_frames):
     collection = PolyCollection(
         polygons,
         array=np.repeat(values_for_field(first_mesh, field), 2),
-        cmap="turbo",
+        cmap=cmap,
         edgecolors="none",
         linewidths=0,
         clim=(vmin, vmax),
@@ -188,6 +188,7 @@ def main():
     parser.add_argument(
         "--field", choices=FIELD_SETTINGS, default="mach", help="field to animate"
     )
+    parser.add_argument("--cmap", default="magma", help="matplotlib colormap")
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument(
         "--max-frames", type=int, default=0, help="limit frames (0 renders all)"
@@ -195,7 +196,7 @@ def main():
     args = parser.parse_args()
     if args.fps < 1 or args.max_frames < 0:
         parser.error("--fps must be positive and --max-frames cannot be negative")
-    render(args.vtk_dir, args.output, args.field, args.fps, args.max_frames)
+    render(args.vtk_dir, args.output, args.field, args.fps, args.max_frames, cmap=args.cmap)
     print(f"Rendered {args.field} animation to {args.output}")
 
 

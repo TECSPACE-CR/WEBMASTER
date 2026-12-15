@@ -15,6 +15,11 @@ L, zt, rt, rch, re, rboe, w = D["L"], D["zt"], D["rt"], D["rch"], D["re"], D["rb
 top = rch + w
 ROT_Z = math.radians(16)
 
+# tamaños de texto estandarizados (jerarquía legible)
+TXT_TITULO = 2.6
+TXT_LABEL = 2.2
+TXT_TICK = 2.0
+
 # plano de las cotas y estilo de línea (idénticos a la referencia)
 Y = -0.25
 TXT, LW, AR, AL = 2.0, 0.085, 0.42, 1.5
@@ -94,6 +99,44 @@ def punteada(pts, y=None, mat=None, lw=None, paso=1.2):
         f0, f1 = i / n, min((i + 1) / n, 1.0)
         polyline([(u0 + (u1 - u0) * f0, v0 + (v1 - v0) * f0),
                   (u0 + (u1 - u0) * f1, v0 + (v1 - v0) * f1)], y=y, mat=mat, lw=lw)
+
+
+def curva_estilizada(pts, y=None, mat=None, lw=None, trazo=1.5, hueco=0.9):
+    """Dibuja una polilínea discontinua o punteada a lo largo de una curva arbitraria."""
+    if len(pts) < 2:
+        return
+    # remuestrear por longitud de arco para que los guiones/puntos sean uniformes
+    dists = [0.0]
+    for i in range(1, len(pts)):
+        dists.append(dists[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+    total = dists[-1]
+    if total <= 1e-6:
+        return
+    periodo = trazo + hueco
+
+    def interp(s):
+        if s <= 0.0:
+            return pts[0]
+        if s >= total:
+            return pts[-1]
+        for k in range(1, len(dists)):
+            if dists[k] >= s:
+                f = (s - dists[k - 1]) / max(dists[k] - dists[k - 1], 1e-9)
+                return (pts[k - 1][0] + f * (pts[k][0] - pts[k - 1][0]),
+                        pts[k - 1][1] + f * (pts[k][1] - pts[k - 1][1]))
+        return pts[-1]
+
+    s = 0.0
+    while s < total:
+        s_end = min(s + trazo, total)
+        seg = [interp(s)]
+        for k in range(1, len(dists) - 1):
+            if s < dists[k] < s_end:
+                seg.append(pts[k])
+        seg.append(interp(s_end))
+        if len(seg) >= 2:
+            polyline(seg, y=y, mat=mat, lw=lw)
+        s += periodo
 
 
 def arrow(tip, d, y=None, mat=None):
@@ -228,14 +271,22 @@ def image_plane(path, u0, v0, h):
     return wdt
 
 
-def logos(vb=None):
+def _png_size(path):
+    import struct
+    with open(path, "rb") as f:
+        f.read(16)
+        return struct.unpack(">II", f.read(8))
+
+
+def logos(vb=None, cx=None):
     LOGO_H_T, LOGO_H_A, GAPL = 5.0, 14.0, 3.4
     vb = top + 18.5 if vb is None else vb
-    from PIL import Image as _I
     pa = os.path.join(ASSET_DIR, "logo_aess.png"); pt = os.path.join(ASSET_DIR, "logo_tecspace.png")
-    wa = LOGO_H_A * _I.open(pa).size[0] / _I.open(pa).size[1]
-    wt = LOGO_H_T * _I.open(pt).size[0] / _I.open(pt).size[1]
-    total = wt + 2 * GAPL + wa; u_start = L / 2 - total / 2
+    wa_i, ha_i = _png_size(pa)
+    wt_i, ht_i = _png_size(pt)
+    wa = LOGO_H_A * wa_i / ha_i
+    wt = LOGO_H_T * wt_i / ht_i
+    total = wt + 2 * GAPL + wa; u_start = (L / 2 if cx is None else cx) - total / 2
     image_plane(pt, u_start, vb + (LOGO_H_A - LOGO_H_T) / 2, LOGO_H_T)
     polyline([(u_start + wt + GAPL, vb), (u_start + wt + GAPL, vb + LOGO_H_A)])
     image_plane(pa, u_start + wt + 2 * GAPL, vb, LOGO_H_A)
@@ -297,8 +348,8 @@ def escena():
     co.rotation_euler = (Vector((0, 0, 0)) - co.location).to_track_quat('-Z', 'Y').to_euler()
 
 
-def render(out, samples=256, alto=1350):
-    r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = 1080, alto
+def render(out, samples=256, ancho=1080, alto=1350):
+    r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = ancho, alto
     sc.cycles.samples = samples; sc.cycles.use_denoising = True
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
     r.filepath = out; r.image_settings.file_format = 'PNG'
@@ -306,8 +357,9 @@ def render(out, samples=256, alto=1350):
 
 
 def args(defecto="sec_prueba.png"):
-    s = int(sys.argv[1]) if len(sys.argv) > 1 else 32
-    o = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, defecto)
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    s = int(argv[0]) if len(argv) > 0 else 32
+    o = argv[1] if len(argv) > 1 else os.path.join(HERE, defecto)
     return s, o
 
 

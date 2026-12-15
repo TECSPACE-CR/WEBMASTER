@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+Post Tobera/_render_tobera_rgba.py
+Post Tobera/comp_*.png
+Post Tobera/vis_cfd_t5_preview.png
+Post Tobera/openfoam_nozzle/campo_t5.npz
+Post Tobera/openfoam_nozzle/case_hq/

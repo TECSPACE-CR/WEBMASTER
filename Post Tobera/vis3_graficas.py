@@ -5,6 +5,8 @@ Modelo: isentrópico cuasi-1D, gamma = 1.4. NO es CFD.
 
 Uso:  python vis3_graficas.py 256 vis3_graficas.png
 """
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import escena_base as B
 import tobera_flujo as F
 
@@ -15,42 +17,49 @@ zt = float(z[it])
 
 B.iniciar()
 
-# marco del panel, en milímetros del modelo
-V0, V1 = B.top + 3.5, B.top + 17.0      # 0 y 1 del eje vertical normalizado
+# marco del panel más cuadrado, en milímetros del modelo
+V0, V1 = B.top + 3.5, B.top + 28.5      # 0 y 1 del eje vertical normalizado (alto 25 mm)
 U0, U1 = 0.0, B.L                        # mismo eje x que la pieza
 
-ambar = B.emisivo("Ambar", (1.00, 0.72, 0.35), 3.5)
-cian = B.emisivo("Cian", (0.55, 0.80, 1.00), 3.5)
+ambar = B.emisivo("Ambar", (1.00, 0.65, 0.18), 3.5)
+cian = B.emisivo("Cian", (0.40, 0.85, 1.00), 3.5)
+
+# título compacto del gráfico
+B.text("Flujo cuasi-1D", (U0 + U1) / 2, V1 + 2.6, size=B.TXT_TITULO)
 
 # ejes
-B.polyline([(U0, V0), (U1, V0)], lw=0.05)
-B.polyline([(U0, V0), (U0, V1)], lw=0.05)
+B.polyline([(U0, V0), (U1, V0)], lw=0.06)
+B.polyline([(U0, V0), (U0, V1)], lw=0.06)
 for val, et in ((0.0, "0"), (0.5, "0.5"), (1.0, "1")):
     v = V0 + (V1 - V0) * val
-    B.polyline([(U0 - 0.9, v), (U0, v)], lw=0.05)
-    B.text(et, U0 - 2.0, v, size=1.5, align='RIGHT')
+    B.polyline([(U0 - 1.0, v), (U0, v)], lw=0.06)
+    B.text(et, U0 - 2.2, v, size=B.TXT_TICK, align='RIGHT')
 
 # línea de la garganta, del panel hasta la pieza
-B.punteada([(zt, V1), (zt, B.rt + B.w + 0.6)], lw=0.05, paso=1.1)
-B.text("garganta  ·  M = 1", zt, V0 - 2.4, size=1.5)
+B.punteada([(zt, V1), (zt, B.rt + B.w + 0.6)], lw=0.055, paso=1.1)
+B.text("garganta · M = 1", zt, V0 - 2.4, size=B.TXT_TICK)
 
-# curvas
-def traza(y, mat, etiqueta, ev):
+# curvas con estilo distinto: sólida (M/2.4), discontinua (T/T0), punteada (p/p0)
+def traza(y, mat, etiqueta, ev, estilo="solida"):
     pts = F.curva(z, y, U0, U1, V0, V1, U0, U1, 0.0, 1.0)
-    B.polyline(pts, mat=mat, lw=0.10)
-    B.text(etiqueta, U1 + 1.6, V0 + (V1 - V0) * ev, size=1.6, align='LEFT', mat=mat)
+    if estilo == "solida":
+        B.polyline(pts, mat=mat, lw=0.14)
+    elif estilo == "guiones":
+        B.curva_estilizada(pts, mat=mat, lw=0.13, trazo=1.8, hueco=1.0)
+    elif estilo == "punteada":
+        B.curva_estilizada(pts, mat=mat, lw=0.16, trazo=0.55, hueco=0.70)
+    B.text(etiqueta, U1 + 1.8, V0 + (V1 - V0) * ev, size=B.TXT_LABEL, align='LEFT', mat=mat)
 
-traza(M / 2.4, None, "M / 2.4", 1.0)
-traza(p, ambar, "p / p0", p[-1])
-traza(T, cian, "T / T0", T[-1])
+traza(M / 2.4, None, "M / 2.4", 1.0, estilo="solida")
+traza(T, cian, "T / T0", T[-1], estilo="guiones")
+traza(p, ambar, "p / p0", p[-1], estilo="punteada")
 
 # valores de salida
-B.text("M = 2.40", U1 + 1.6, V1 - 2.2, size=1.4, align='LEFT')
-B.text("0.068", U1 + 1.6, V0 + (V1 - V0) * p[-1] - 1.9, size=1.4, align='LEFT', mat=ambar)
-B.text("0.465", U1 + 1.6, V0 + (V1 - V0) * T[-1] - 1.9, size=1.4, align='LEFT', mat=cian)
+B.text("M = 2.40", U1 + 1.8, V1 - 2.7, size=B.TXT_TICK, align='LEFT')
+B.text("0.465", U1 + 1.8, V0 + (V1 - V0) * T[-1] - 2.7, size=B.TXT_TICK, align='LEFT', mat=cian)
+B.text("0.068", U1 + 1.8, V0 + (V1 - V0) * p[-1] - 2.7, size=B.TXT_TICK, align='LEFT', mat=ambar)
 
-B.logos()
-B.nota("modelo isentrópico cuasi-1D, γ = 1.4 (aire)   ·   ue = 568 m/s con T0 = 300 K")
+B.logos(vb=B.top + 34.0)
 
 B.escena()
 B.render(OUT, SAMPLES)
