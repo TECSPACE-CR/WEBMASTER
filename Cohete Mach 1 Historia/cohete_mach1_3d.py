@@ -12,6 +12,15 @@ Variables de entorno:
   IMG     ancho en px (default 1080; alto = ancho*16/9)
   ORBIT   grados que orbita la camara en el video (default 120)
   STEPS   muestras por rayo (default 192)
+  TEXTO   1 = superpone titulos y leyendas de la historia (default 0: imagen limpia, sin letras)
+  AZ, EL  camara fija en grados (azimut alrededor del eje, elevacion). Sin AZ: orbita de -40 a -40+ORBIT; EL default 12
+  HEAT_GAIN  opacidad de los gases calientes (default 22; 0 = sin gases calientes)
+  HEAT_T0    temperatura (adimensional; ambiente 0.71, escape 2.57) desde la que brilla el gas (default 1.15; bajarla = mas chorro visible)
+  SHOCK_GAIN opacidad de las ondas de choque (default 14)
+  SHOCK_T0   umbral del schlieren (0-1) para dibujar choques (default 0.45; subirlo = solo choques fuertes)
+  NAME    nombre del PNG de salida (default cohete_mach1_3d_preview.png)
+  SAVE_VOL ruta .npz: guarda el volumen simulado (solo con PREVIEW=1) para re-renderizar sin re-simular
+  LOAD_VOL ruta .npz: omite la simulacion y renderiza desde un volumen guardado (rapido; ideal para probar camara y colores)
   PREVIEW 1 = simula todo pero renderiza solo el ultimo cuadro y guarda un PNG (sin video)
 """
 import os
@@ -47,6 +56,16 @@ IMG_H = IMG_W * 16 // 9
 ORBIT = float(os.environ.get("ORBIT", 120))
 STEPS = int(os.environ.get("STEPS", 192))
 PREVIEW = os.environ.get("PREVIEW", "0") == "1"
+TEXTO = os.environ.get("TEXTO", "0") == "1"
+AZ = float(os.environ["AZ"]) if "AZ" in os.environ else None
+EL = float(os.environ.get("EL", 12))
+HEAT_GAIN = float(os.environ.get("HEAT_GAIN", 22))
+HEAT_T0 = float(os.environ.get("HEAT_T0", 1.15))
+SHOCK_GAIN = float(os.environ.get("SHOCK_GAIN", 14))
+SHOCK_T0 = float(os.environ.get("SHOCK_T0", 0.45))
+NAME = os.environ.get("NAME", "cohete_mach1_3d_preview.png")
+SAVE_VOL = os.environ.get("SAVE_VOL")
+LOAD_VOL = os.environ.get("LOAD_VOL")
 # Propulsion: estado de salida de la tobera en el marco del cohete (cola en x=2.6, el chorro sale hacia +x).
 XE, RN = 2.6, max(0.07, 1.6 * DX)
 RHO_E, U_E, P_E = 0.5, 2.6, 1.8 * P0  # caliente (T_e=3.6 T_amb), M_e~1.4, subexpandido (p_e=1.8 p_amb)
@@ -137,14 +156,13 @@ def advance(q, solid, nozzle):
 
 @jax.jit
 def prepare_volume(q):
-    """(schlieren 3D, calor) en [0,1], submuestreados por DOWN (max-pool).
-    schlieren = |grad rho| logaritmico; calor = (T - 1.15)/(T_escape - 1.15) con T = p/rho (T_amb = 0.71)."""
+    """(schlieren 3D en [0,1], temperatura T=p/rho), submuestreados por DOWN (max-pool). T_amb=0.71, T_escape=2.57."""
     rho = q[0]
     gx, gy, gz = jnp.gradient(rho, DX)
     g = jnp.sqrt(gx**2 + gy**2 + gz**2)
     sch = jnp.log1p(1000.0 * g / jnp.maximum(g.max(), 1e-12)) / jnp.log(1001.0)
     p = (G - 1) * (q[4] - 0.5 * jnp.sum(q[1:4] ** 2, axis=0) / rho)
-    heat = jnp.clip((p / rho - 1.15) / (P_E / RHO_E - 1.15), 0.0, 1.0)
+    heat = p / rho  # temperatura adimensional; el umbral/ganancia se aplican al renderizar (HEAT_T0, HEAT_GAIN)
     vol = jnp.stack([sch, heat])
     if DOWN > 1:
         nx, ny, nz = (n // DOWN for n in sch.shape)
@@ -200,13 +218,14 @@ def make_renderer():
             idx = jnp.moveaxis(pts / dxd - 0.5, -1, 0)
             f = jax.vmap(lambda ch: map_coordinates(ch, idx, 1, mode="constant", cval=0.0))(vol)
             s, h, m, n = f[0], f[1], f[2], jnp.moveaxis(f[3:6], 0, -1)
-            w = jnp.clip((s - 0.45) / 0.55, 0.0, 1.0)
-            a_sh = 1.0 - jnp.exp(-14.0 * w * w * dt)
+            h = jnp.clip((h - HEAT_T0) / (P_E / RHO_E - HEAT_T0), 0.0, 1.0)
+            w = jnp.clip((s - SHOCK_T0) / (1.0 - SHOCK_T0), 0.0, 1.0)
+            a_sh = 1.0 - jnp.exp(-SHOCK_GAIN * w * w * dt)
             col_sh = jnp.where(w[..., None] < 0.5, c_shock[0] + (c_shock[1] - c_shock[0]) * (w[..., None] * 2),
                                c_shock[1] + (c_shock[2] - c_shock[1]) * (w[..., None] * 2 - 1))
             lam = jnp.clip(jnp.sum(n * light, axis=-1), 0.0, 1.0)
             col_body = c_body * (0.28 + 0.72 * lam[..., None])
-            a_h = 1.0 - jnp.exp(-22.0 * h * dt)  # gases calientes (emisivos), por delante del choque
+            a_h = 1.0 - jnp.exp(-HEAT_GAIN * h * dt)  # gases calientes (emisivos), por delante del choque
             col_h = c_hot[0] + (c_hot[1] - c_hot[0]) * h[..., None]
             c1 = col + (trans * a_h)[..., None] * col_h
             t1 = trans * (1.0 - a_h)
@@ -222,18 +241,50 @@ def make_renderer():
     return render
 
 
+def compose(img, t):
+    """Pasa el render a un cuadro RGB final; superpone textos de historia solo si TEXTO=1."""
+    k = IMG_W / 1080  # tipografia; zonas seguras de historias: ~250 px arriba y ~340 px abajo (de 1920)
+    fig = plt.figure(figsize=(IMG_W / 100, IMG_H / 100), dpi=100, facecolor="#090c14")
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.imshow(img), ax.axis("off")
+    if TEXTO:
+        fy = lambda px: 1 - px / 1920  # noqa: E731
+        fig.text(0.5, fy(310), "COHETE A MACH 1", color="white", ha="center", va="center", fontsize=46 * k, weight="bold")
+        fig.text(0.5, fy(385), "Simulación 3D en JAX  ·  con propulsión", color="#8fd8ff", ha="center", va="center", fontsize=24 * k)
+        fig.text(0.5, fy(1500), "Onda de choque de proa  ·  chorro supersónico  ·  aletas", color="white", ha="center", va="center", fontsize=20 * k)
+        fig.text(0.5, fy(1560), f"Euler compresible  ·  t = {t:.2f}", color="#9aa7bd", ha="center", va="center", fontsize=17 * k)
+    fig.canvas.draw()
+    frame = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
+    plt.close(fig)
+    return frame
+
+
+def camera(i):
+    az = AZ if AZ is not None else -40.0 + ORBIT * i / max(FRAMES - 1, 1)  # sin AZ: orbita alrededor del eje
+    return np.deg2rad(az), np.deg2rad(EL)
+
+
 def main():
     global REST, EXH
     REST = prim_to_cons(RHO0, 0.0, 0.0, 0.0, P0)
     EXH = prim_to_cons(RHO_E, U_E, 0.0, 0.0, P_E)
     solid, nozzle = rocket_mask(), nozzle_mask()
-    q = jnp.broadcast_to(prim_to_cons(RHO0, U0, 0.0, 0.0, P0)[:, None, None, None], (5, NX, NY, NZ))
-    q = enforce(q, solid, nozzle)
     print(f"jax {jax.__version__} en {jax.devices()}", flush=True)
-    print(f"malla {NX}x{NY}x{NZ} = {NX * NY * NZ / 1e6:.1f} M celdas, dt={DT:.5f}, "
-          f"{STEPS_PER_FRAME} pasos/cuadro, {FRAMES * STEPS_PER_FRAME} pasos en total; render {IMG_W}x{IMG_H}, DOWN={DOWN}", flush=True)
     body = jnp.asarray(solid_volume(np.asarray(solid)))
     render = make_renderer()
+    OUT.mkdir(parents=True, exist_ok=True)
+    t_end = FRAMES * STEPS_PER_FRAME * DT
+    if LOAD_VOL:  # re-render rapido desde un volumen guardado (sin simular)
+        t0 = time.time()
+        vol2 = jnp.asarray(np.load(LOAD_VOL)["vol2"])
+        az, el = camera(FRAMES - 1)
+        imageio.imwrite(OUT / NAME, compose(np.asarray(render(vol2, body, az, el)), t_end))
+        print(f"listo (desde {LOAD_VOL}): {OUT / NAME} en {time.time() - t0:.0f} s")
+        return
+    q = jnp.broadcast_to(prim_to_cons(RHO0, U0, 0.0, 0.0, P0)[:, None, None, None], (5, NX, NY, NZ))
+    q = enforce(q, solid, nozzle)
+    print(f"malla {NX}x{NY}x{NZ} = {NX * NY * NZ / 1e6:.1f} M celdas, dt={DT:.5f}, "
+          f"{STEPS_PER_FRAME} pasos/cuadro, {FRAMES * STEPS_PER_FRAME} pasos en total; render {IMG_W}x{IMG_H}, DOWN={DOWN}", flush=True)
     frames, t0 = [], time.time()
     for i in range(FRAMES):
         q = advance(q, solid, nozzle)
@@ -243,26 +294,16 @@ def main():
             continue
         vol2 = prepare_volume(q)
         assert bool(jnp.isfinite(vol2).all()), f"NaN en cuadro {i}"
-        az = np.deg2rad(-40.0 + ORBIT * i / max(FRAMES - 1, 1))  # camara orbitando el eje del cohete
-        img = np.asarray(render(vol2, body, az, np.deg2rad(12.0)))
-        k = IMG_W / 1080  # tipografia; zonas seguras de historias: ~250 px arriba y ~340 px abajo (de 1920)
-        fig = plt.figure(figsize=(IMG_W / 100, IMG_H / 100), dpi=100, facecolor="#090c14")
-        ax = fig.add_axes([0, 0, 1, 1])
-        ax.imshow(img), ax.axis("off")
-        fy = lambda px: 1 - px / 1920  # noqa: E731
-        fig.text(0.5, fy(310), "COHETE A MACH 1", color="white", ha="center", va="center", fontsize=46 * k, weight="bold")
-        fig.text(0.5, fy(385), "Simulación 3D en JAX  ·  con propulsión", color="#8fd8ff", ha="center", va="center", fontsize=24 * k)
-        fig.text(0.5, fy(1500), "Onda de choque de proa  ·  chorro supersónico  ·  aletas", color="white", ha="center", va="center", fontsize=20 * k)
-        fig.text(0.5, fy(1560), f"Euler compresible  ·  t = {(i + 1) * STEPS_PER_FRAME * DT:.2f}", color="#9aa7bd", ha="center", va="center", fontsize=17 * k)
-        fig.canvas.draw()
-        frames.append(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy())
-        plt.close(fig)
+        if PREVIEW and SAVE_VOL:
+            np.savez_compressed(SAVE_VOL, vol2=np.asarray(vol2))
+            print(f"volumen guardado en {SAVE_VOL}", flush=True)
+        az, el = camera(i)
+        frames.append(compose(np.asarray(render(vol2, body, az, el)), (i + 1) * STEPS_PER_FRAME * DT))
         if i % 5 == 0 or i == FRAMES - 1:
             print(f"cuadro {i + 1}/{FRAMES}  ({time.time() - t0:.0f} s)", flush=True)
-    OUT.mkdir(parents=True, exist_ok=True)
-    imageio.imwrite(OUT / "cohete_mach1_3d_preview.png", frames[-1])
+    imageio.imwrite(OUT / NAME, frames[-1])
     if PREVIEW:
-        print(f"listo (solo imagen): {OUT / 'cohete_mach1_3d_preview.png'} en {time.time() - t0:.0f} s")
+        print(f"listo (solo imagen): {OUT / NAME} en {time.time() - t0:.0f} s")
         return
     imageio.mimsave(OUT / "cohete_mach1_3d.mp4", frames, fps=FPS, codec="libx264", pixelformat="yuv420p", quality=8, macro_block_size=1)
     print(f"listo: {OUT / 'cohete_mach1_3d.mp4'} ({len(frames)} cuadros, {len(frames) / FPS:.1f} s) en {time.time() - t0:.0f} s")
