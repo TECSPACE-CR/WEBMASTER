@@ -85,6 +85,11 @@ Si prefieres que Claude Code ejecute el notebook por ti en vez de hacerlo a mano
 
 Lo que **no está verificado**: los nombres exactos de las herramientas de edición que se habilitan tras conectar (solo se ve `open_colab_browser_connection` antes de conectar) y si el MCP puede descargar el video a tu disco; si no puede, descárgalo a mano del panel de archivos de Colab. Si la conexión devuelve falso, comprueba que la pestaña de Colab esté abierta y activa en el navegador conectado e inténtalo de nuevo.
 
+## Versión 2D (primer prototipo)
+En `version_2d/` está la versión inicial: Euler compresible **2D** (480×240) con el cohete como corte plano, horizontal, a Mach 1. No tiene propulsión ni render 3D.
+Incluye `cohete_mach1.py`, el video de 2 s (`cohete_mach1.mp4`, horizontal, schlieren) y su último cuadro (`cohete_mach1_preview.png`).
+Corre en segundos en CPU (unos 2,5 minutos en un portátil). Sirve para comprobar que el solver funciona antes de pasar a 3D.
+
 ## Límites del modelo
 Euler sin viscosidad (sin capa límite), cuerpo sólido por penalización, fronteras transmisivas, arranque impulsivo, y la tobera es un grupo de celdas con estado fijo (sin geometría de campana). Es una ilustración cualitativa de choques y chorro, no una simulación de ingeniería validada.
 
