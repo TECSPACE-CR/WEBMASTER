@@ -68,3 +68,30 @@ This model neglects combustion, species, humidity, turbulence, and detailed visc
 losses. Matching the ideal exit pressure to ambient minimizes persistent shock cells at the 
 design point, but startup waves and small numerical/viscous pressure mismatches can still occur.
 
+
+## 3D JAX animation (`sim_jax_3d_video.py`)
+
+Runs the same axisymmetric Euler solver as `sim_jax_nativa_video.py` (MUSCL + HLLC,
+2 mm wall, P0 = 2 MPa) and renders each frame in 3D with a ray marcher written in JAX:
+the (x, r) field is revolved around the axis, the copper nozzle is drawn with a 90° cut-away,
+the Mach field is painted on the two cut faces, and the jet glows as an emissive volume.
+Solver and renderer both run on the GPU; frames are piped to ffmpeg.
+
+JAX has no CUDA build for Windows, so run it in WSL. Without pip/venv in WSL, the Linux
+wheels can be installed from Windows:
+
+```powershell
+..\..\.venv313\Scripts\python.exe -m pip install --target \\wsl.localhost\Ubuntu\home\<user>\jaxlibs `
+  --platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 --python-version 3.14 `
+  --only-binary=:all: "jax[cuda12]" matplotlib imageio-ffmpeg tqdm pillow
+# plus the nvidia-*-cu12 wheels listed in jax_cuda12_plugin's METADATA (installed with --no-deps)
+```
+
+```bash
+PYTHONPATH=~/jaxlibs python3 sim_jax_3d_video.py                       # 1080x1920, 30 fps, 15 s
+PYTHONPATH=~/jaxlibs python3 sim_jax_3d_video.py --nx 1280 --frames 1 --scale 0.5 \
+    --no-video --png prueba.png --test-cams 0,0.5,1                     # framing test
+```
+
+On an RTX 3060: about 3.8 ms per solver step on the 1280-cell mesh, and about 1 s per
+1080x1920 frame for the render.
