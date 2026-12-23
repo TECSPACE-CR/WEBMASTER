@@ -55,6 +55,7 @@ for i, x in enumerate(datos["frases"]):
     palabras += [(z, z[0][1], min(z[-1][2] + 0.12, t + d + 0.25)) for z in grupo]
 
 
+palabras[-1] = (*palabras[-1][:2], T)                                      # la pregunta final se queda hasta el cierre
 palabras = [(g, a, min(b, sig[1])) for (g, a, b), sig in zip(palabras, palabras[1:] + [(0, 1e9)])]   # nunca dos grupos a la vez
 
 

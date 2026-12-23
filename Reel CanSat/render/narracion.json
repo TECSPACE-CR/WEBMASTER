@@ -1,11 +1,11 @@
-{"tomas": [["t01", 4.0], ["t02", 4.5], ["t03", 7.0], ["t04", 4.0], ["t05", 1.75], ["t06", 3.0], ["t07", 4.0], ["t08", 5.25], ["t09", 5.0], ["t10", 4.0], ["t11", 7.5], ["t12", 4.0], ["t13", 5.25]],
+{"tomas": [["t01", 4.0], ["t02", 4.5], ["t03", 7.0], ["t04", 4.0], ["t05", 1.75], ["t06", 3.0], ["t07", 4.0], ["t08", 5.25], ["t09", 5.0], ["t10", 4.0], ["t11", 6.25], ["t12", 4.0], ["t13", 5.25]],
  "frases": [
   {"toma": "t01", "ini": 0.15, "max": 3.8, "texto": "En cinco segundos, esto abre un paracaídas. O se estrella.", "tono": "suspenso y urgencia"},
   {"toma": "t02", "ini": 0.2, "max": 4.3, "texto": "Es un CanSat: un satélite de práctica que cabe en una lata.", "voz": "Es un Cansat: un satélite de práctica que cabe en una lata."},
   {"toma": "t03", "ini": 0.3, "max": 6.6, "texto": "Una batería lo alimenta todo: 3,3 voltios para pensar, 5 para mover. Y un sensor vigila el consumo.", "voz": "Una batería lo alimenta todo: tres coma tres voltios para pensar, cinco para mover. Y un sensor vigila el consumo."},
   {"toma": "t04", "ini": 0.25, "max": 3.7, "texto": "Un dron lo sube. En tierra, la antena lo sigue."},
   {"toma": "t05", "ini": 0.1, "max": 1.4, "texto": "¡Y se suelta!"},
-  {"toma": "t06", "ini": 0.75, "max": 2.2, "texto": "Este chip, de 3 milímetros,", "voz": "Este chip, de tres milímetros..."},
+  {"toma": "t06", "ini": 0.55, "max": 2.2, "texto": "Este chip, de 3 milímetros,", "voz": "Este chip, de tres milímetros..."},
   {"toma": "t07", "ini": 0.05, "max": 3.8, "texto": "siente cada giro, igual que el de un teléfono.", "voz": "Siente cada giro, igual que el de un teléfono."},
   {"toma": "t08", "ini": 0.3, "max": 4.8, "texto": "Otro mide temperatura y presión. Con la presión, calcula a qué altura va."},
   {"toma": "t09", "ini": 0.4, "max": 4.5, "texto": "Y todo viaja por radio, sin internet: así se propaga su señal.", "voz": "Y todo viaja por radio, sin internet. ¡Así se propaga su señal!"},

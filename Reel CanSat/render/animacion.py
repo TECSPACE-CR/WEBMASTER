@@ -306,7 +306,7 @@ def temblor(o, t0, t1, amp, f=1.0, cae=False):
         clave(o, "delta_location", t, [a * (math.sin(f * w1 * t + i) + 0.6 * math.sin(f * w2 * t + 2 * i)) for i, (w1, w2) in enumerate(((7.3, 17.1), (6.1, 19.7), (8.9, 14.3)))])
 
 
-def latigo(sc, cam, foco, entra=0, sale=0, d=0.17, fuerza=1.6):
+def latigo(sc, cam, foco, entra=0, sale=0, d=0.17, fuerza=0.15):
     """Barrido ultrarrápido al entrar o salir de la toma (+1 derecha, -1 izquierda); lo borra el desenfoque de movimiento."""
     T = sc.frame_end / FPS
     for signo, t0, t1 in ((-entra, 0, d), (sale, T - d, T - 1 / FPS)):

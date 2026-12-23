@@ -145,7 +145,7 @@ def mezcla(datos, voz):
     env = np.sqrt(np.maximum(0, np.convolve(v ** 2, np.ones(4800) / 4800, "same")))
     hay = np.clip(np.convolve(env, np.ones(9600) / 9600, "same") / 0.05, 0, 1)[:, None]
     media = np.stack([filtra(mus[:, c], 1200, 3800) for c in (0, 1)], 1)
-    y = (mus - 0.45 * hay * media) * (1 - 0.45 * hay) * 1.05 + efx * (1 - 0.60 * hay) * 0.70 + v[:, None]
+    y = (mus - 0.45 * hay * media) * (1 - 0.45 * hay) * 1.05 + efx * (1 - 0.72 * hay) * 0.66 + v[:, None]
     y = np.tanh(y[:N] * 1.05)
     y[-int(.3 * SR):] *= np.linspace(1, 0, int(.3 * SR))[:, None]
     return y / np.abs(y).max() * 0.92
