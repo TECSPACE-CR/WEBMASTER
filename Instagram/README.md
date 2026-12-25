@@ -6,6 +6,7 @@ Material de `@tecspace_cr`: piezas finales, vistas previas, voces y scripts que 
 |---|---|
 | `semana1/`, `campana/`, `historia/` | Publicaciones, carruseles y capítulos |
 | `reel_tobera/`, `reel_marlup/` | Reels finales y su locución |
+| `reel_antena/`, `reel_kabre/` | Reels de la antena LoRa y de Kabré, con vista previa y README |
 | `anuncio_curso/` | Video del anuncio |
 | `herramientas/` | Scripts de Python (ffmpeg, Pillow, Blender) |
 
